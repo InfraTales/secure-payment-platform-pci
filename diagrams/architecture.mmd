@@ -1,0 +1,82 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#232F3E', 'lineColor': '#FF9900'}}}%%
+
+graph TB
+    subgraph Internet["Internet"]
+        Clients[("Payment Clients")]
+        Attackers[("Malicious Traffic")]
+    end
+
+    subgraph Route53["Global DNS Layer"]
+        R53["Route 53<br/>Latency + Failover Routing"]
+        HC1["Health Check<br/>us-east-1"]
+        HC2["Health Check<br/>eu-west-1"]
+    end
+
+    subgraph Primary["Primary Region - us-east-1"]
+        subgraph PrimaryVPC["VPC (10.0.0.0/16)"]
+            subgraph PubSubnet["Public Subnets (3 AZs)"]
+                WAF1["AWS WAF<br/>Rate: 2000 req/5min"]
+                ALB1["Application Load Balancer"]
+                NAT1["NAT Gateway"]
+            end
+
+            subgraph PrivSubnet["Private Subnets - App Tier"]
+                SG_ECS["Security Group: ECS"]
+                ECS1["ECS Fargate Cluster<br/>Graviton2 ARM64<br/>Container Insights"]
+                TG_Blue["Target Group: Blue"]
+                TG_Green["Target Group: Green"]
+            end
+
+            subgraph DataSubnet["Private Subnets - Data Tier"]
+                SG_RDS["Security Group: RDS"]
+                Aurora1[("Aurora PostgreSQL<br/>Multi-AZ<br/>SSL Enforced")]
+            end
+
+            subgraph Endpoints["VPC Endpoints (PrivateLink)"]
+                ECR_EP["ECR Endpoint"]
+                S3_EP["S3 Gateway Endpoint"]
+                SM_EP["Secrets Manager Endpoint"]
+            end
+        end
+
+        SM1["Secrets Manager<br/>30-day Auto Rotation"]
+        CW1["CloudWatch<br/>5xx Alarm > 1%"]
+    end
+
+    subgraph DR["DR Region - eu-west-1"]
+        subgraph DRVPC["VPC (10.1.0.0/16)"]
+            WAF2["AWS WAF"]
+            ALB2["Application Load Balancer"]
+            ECS2["ECS Fargate Cluster"]
+            Aurora2[("Aurora PostgreSQL<br/>Read Replica")]
+        end
+    end
+
+    Clients --> R53
+    Attackers -->|Blocked| WAF1
+    R53 -->|Primary| HC1
+    R53 -->|Failover| HC2
+    HC1 --> ALB1
+    HC2 --> ALB2
+
+    WAF1 --> ALB1
+    ALB1 --> TG_Blue & TG_Green
+    TG_Blue & TG_Green --> ECS1
+    ECS1 --> SG_RDS --> Aurora1
+    ECS1 --> ECR_EP & SM_EP & S3_EP
+
+    SM1 -->|Credentials| Aurora1
+    ECS1 --> CW1
+
+    Aurora1 -.->|Async Replication| Aurora2
+    WAF2 --> ALB2 --> ECS2 --> Aurora2
+
+    classDef security fill:#E31837,stroke:#232F3E,color:#fff
+    classDef compute fill:#ED7100,stroke:#232F3E,color:#fff
+    classDef database fill:#3B48CC,stroke:#232F3E,color:#fff
+    classDef network fill:#527FFF,stroke:#232F3E,color:#fff
+
+    class WAF1,WAF2,SG_ECS,SG_RDS security
+    class ECS1,ECS2 compute
+    class Aurora1,Aurora2 database
+    class ALB1,ALB2,NAT1,R53 network
