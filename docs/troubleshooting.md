@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-Common issues and solutions for the PCI-DSS compliant payment platform.
+Common issues and solutions for the PCI-DSS-aligned payment platform reference architecture.
 
 ## Deployment Issues
 
