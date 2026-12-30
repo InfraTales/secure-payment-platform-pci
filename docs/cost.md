@@ -1,6 +1,6 @@
 # Cost Analysis
 
-Detailed cost breakdown for the PCI-DSS compliant payment platform.
+Detailed cost breakdown for the PCI-DSS-aligned payment platform reference architecture.
 
 ## Monthly Cost Estimate
 
@@ -55,11 +55,11 @@ Detailed cost breakdown for the PCI-DSS compliant payment platform.
 
 ### 1. Graviton2 (ARM64) Savings
 
-Already implemented - saves ~40% vs x86:
+Already implemented. On the per-vCPU rates quoted below that is about 20% lower than x86, not 40% (an earlier version of this doc claimed ~40%; the arithmetic on its own numbers does not support that):
 ```
 x86 1vCPU: $0.04048/hour
 ARM64 1vCPU: $0.03238/hour
-Monthly savings per task: ~$5.84
+Monthly savings per 1-vCPU task at 730 hours: ~$5.91
 ```
 
 ### 2. Reserved Instances for Aurora

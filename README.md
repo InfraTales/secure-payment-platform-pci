@@ -1,6 +1,6 @@
-# Secure Payment Platform - PCI-DSS Compliant
+# Secure Payment Platform - PCI-DSS Aligned Reference Architecture
 
-Production-grade PCI-DSS compliant payment processing infrastructure with AWS WAF protection, multi-region disaster recovery, VPC isolation, and automated credential rotation.
+A PCI-DSS-aligned reference architecture for payment processing infrastructure. A reference architecture cannot confer PCI-DSS compliance: compliance depends on your full cardholder-data environment, controls, and assessment by a qualified assessor. Treat this repo as a starting point for controls, not a compliance claim. with AWS WAF protection, multi-region disaster recovery, VPC isolation, and automated credential rotation.
 
 ## Architecture Overview
 
@@ -66,10 +66,10 @@ graph TB
 
 ## Key Features
 
-- **PCI-DSS Compliance**: Strict network isolation, encrypted connections, audit logging
+- **PCI-DSS-aligned controls**: Network isolation, encrypted connections, audit logging (see the note above — alignment is not compliance)
 - **AWS WAF**: Rate-based rules for payment API protection
 - **Multi-Region DR**: Active-passive with Route 53 failover
-- **Graviton2 (ARM64)**: 40% better price-performance
+- **Graviton2 (ARM64)**: Lower Fargate hourly price than x86 in the figures in [docs/cost.md](docs/cost.md) (about 20% on the per-vCPU rates quoted there; verify current pricing)
 - **VPC Isolation**: 3 AZs, private subnets, VPC endpoints
 - **Secrets Rotation**: Automatic 30-day credential rotation
 - **Auto-Rollback**: 5xx rate > 1% triggers rollback
@@ -89,19 +89,22 @@ npm run deploy:dr
 
 ## Cost Estimate
 
+Estimate only, not a quote: prices change and this table has no live price check behind it, so verify against current AWS pricing before budgeting. The line items below match the detailed breakdown in [docs/cost.md](docs/cost.md); an earlier summary table in this README totalled about $522/month and understated several lines (Aurora, NAT gateways, VPC endpoints) against that breakdown.
+
 | Component | Monthly Cost (USD) | Monthly Cost (INR) |
 |-----------|-------------------|-------------------|
-| ECS Fargate (Graviton2) | ~$120 | ~10,000 |
-| Aurora PostgreSQL | ~$200 | ~16,750 |
+| ECS Fargate (primary + DR standby, incl. Container Insights) | ~$135 | ~11,300 |
+| Aurora PostgreSQL (primary Multi-AZ + DR replica + storage) | ~$385 | ~32,190 |
 | ALB (2 regions) | ~$50 | ~4,200 |
 | WAF | ~$30 | ~2,500 |
-| NAT Gateway | ~$90 | ~7,500 |
-| VPC Endpoints | ~$25 | ~2,100 |
-| Route 53 | ~$5 | ~420 |
-| Secrets Manager | ~$2 | ~170 |
-| **Total** | **~$522** | **~43,600** |
+| NAT Gateway (3 AZs, both regions) | ~$200 | ~16,800 |
+| VPC Endpoints | ~$40 | ~3,350 |
+| Route 53 | ~$11 | ~882 |
+| Secrets Manager | ~$3 | ~250 |
+| CloudWatch logs and alarms | ~$32 | ~2,670 |
+| **Total** | **~$886** | **~74,150** |
 
-## PCI-DSS Controls Implemented
+## PCI-DSS-Aligned Controls in This Reference Architecture
 
 | Requirement | Implementation |
 |-------------|----------------|
@@ -116,7 +119,7 @@ npm run deploy:dr
 
 | Decision | Benefit | Cost |
 |----------|---------|------|
-| Graviton2 ARM64 | 40% cost savings | ARM container images required |
+| Graviton2 ARM64 | About 20% lower per-vCPU Fargate rate in the quoted figures | ARM container images required |
 | VPC Endpoints | No public internet exposure | Per-endpoint hourly charges |
 | Multi-AZ Aurora | Automatic failover, durability | 2x compute cost |
 | WAF rate limiting | DDoS protection | Per-request charges at scale |
@@ -127,6 +130,15 @@ npm run deploy:dr
 - VPC Endpoints add per-hour charges
 - Cross-region failover requires DNS propagation
 - Secrets rotation may cause brief connection drops
+
+## Tests
+
+```bash
+npm test          # unit tests: synth the stack locally, no AWS account needed
+npx cdk synth     # synthesize the template locally
+```
+
+The integration test (`test/tap-stack.int.test.ts`) is not run by `npm test`: it calls a deployed stack, and as shipped it has TypeScript errors and a missing `axios` dependency. Fix those before relying on it. There is no CI workflow in this repo yet, so run the unit tests and synth locally before deploying.
 
 ## Documentation
 
@@ -141,3 +153,5 @@ MIT License - see [LICENSE](LICENSE) for details.
 ---
 
 *Built with AWS CDK. Part of the [InfraTales](https://github.com/InfraTales) collection.*
+
+For the payment-reliability side (webhook ingestion, idempotency, replay), see the flagship [serverless-payment-webhooks](https://github.com/InfraTales/serverless-payment-webhooks). More production-AI-on-AWS work: [rahulladumor.com](https://rahulladumor.com) · [InfraTales on GitHub](https://github.com/InfraTales)

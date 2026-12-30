@@ -1,7 +1,7 @@
 {
   "name": "secure-payment-platform-pci",
   "version": "1.0.0",
-  "description": "PCI-DSS compliant payment processing platform with WAF, multi-region DR, VPC isolation, and automated credential rotation",
+  "description": "PCI-DSS-aligned payment processing reference architecture with WAF, multi-region DR, VPC isolation, and automated credential rotation",
   "author": "InfraTales",
   "license": "MIT",
   "homepage": "https://github.com/InfraTales/secure-payment-platform-pci",

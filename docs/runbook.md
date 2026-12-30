@@ -1,6 +1,6 @@
 # Operations Runbook
 
-Operational procedures for the PCI-DSS compliant payment platform.
+Operational procedures for the PCI-DSS-aligned payment platform reference architecture.
 
 ## Daily Operations
 
